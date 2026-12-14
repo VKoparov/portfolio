@@ -57,16 +57,23 @@
         font-size: 15px;
 
         border-radius: 150px;
-        background: black;
+        background: transparent;
         color: #FFFFFF;
         text-decoration: none;
       }
 
-      .download-cv svg {
+      .download-cv .resume-scene {
+        overflow: visible;
+        display: block;
         font-size: 13px;
         letter-spacing: 5px;
 
-        transform: rotate(0);
+        &, * { transition: none; }
+        .resume-label {
+          font-weight: 600;
+          filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .7));
+        }
+        .resume-liquid { pointer-events: none; }
       }
 
       strong {
@@ -116,9 +123,4 @@
 
 @media (prefers-reduced-motion: reduce) {
   .about-me-container .about .wrap-text .text-block { opacity: 1; transition: none; }
-}
-
-.about-me-container .about .wrap-text .download-cv svg {
-  transform: rotate(var(--resume-angle, 0deg));
-  transition: none;
 }
