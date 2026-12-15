@@ -34,6 +34,7 @@ export class AboutMeComponent implements AfterViewInit, OnDestroy {
   @ViewChild('stage') private stage!: ElementRef<HTMLElement>;
   @ViewChild('text') private text!: ElementRef<HTMLElement>;
   @ViewChild('biography') private biography!: ElementRef<HTMLElement>;
+  @ViewChild('portrait') private portrait!: ElementRef<HTMLImageElement>;
   @ViewChild('mobileViewport') private mobileViewport!: ElementRef<HTMLElement>;
   @ViewChild('liquidCanvas') private liquidCanvas!: ElementRef<HTMLCanvasElement>;
   @ViewChild('resumeScene') private resumeScene!: ElementRef<SVGSVGElement>;
@@ -71,7 +72,18 @@ export class AboutMeComponent implements AfterViewInit, OnDestroy {
         const minimumTop = Math.min(0, this.viewport - stageHeight);
         const anchorTop = mobile ? this.resumeTop : firstTop;
         const anchorTarget = mobile ? Math.max(96, Math.min(160, this.viewport * 0.21)) : 96;
-        this.pinTop = Math.max(minimumTop, Math.min(0, anchorTarget - anchorTop));
+        let pinTop = anchorTarget - anchorTop;
+        if (mobile) {
+          const image = this.portrait.nativeElement;
+          const portrait = image.getBoundingClientRect();
+          const sourceRatio = Number(image.getAttribute('width')) / Number(image.getAttribute('height'));
+          const coveredHeight = Math.max(portrait.height, portrait.width / sourceRatio);
+          // The subject's head starts 46.5% down the source photo. Account for
+          // the centered cover crop before placing it below the fixed header.
+          const headTop = portrait.top - stageTop + (portrait.height - coveredHeight) / 2 + coveredHeight * 0.465;
+          pinTop = Math.max(pinTop, 72 - headTop);
+        }
+        this.pinTop = Math.max(minimumTop, Math.min(0, pinTop));
         this.canPin = !this.motionPreference.matches && (mobile ||
           (firstTop + this.pinTop >= 80 && lastBottom + this.pinTop <= this.viewport - 24));
         this.readingStops = mobile && this.canPin ? [0, ...blocks.map(block =>
