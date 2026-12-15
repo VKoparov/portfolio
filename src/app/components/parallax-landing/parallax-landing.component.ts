@@ -20,7 +20,6 @@ export class ParallaxLandingComponent implements AfterViewInit, OnDestroy {
     @ViewChild('fgDiv', {static: true}) fgRef!: ElementRef<HTMLElement>;
 
     private rafId: number | null = null;
-    private progress = -1;
 
     private stopScene?: () => void;
     private readonly schedule = (): void => {
@@ -40,7 +39,7 @@ export class ParallaxLandingComponent implements AfterViewInit, OnDestroy {
 
     ngAfterViewInit(): void {
         this.zone.runOutsideAngular(() => {
-            this.stopScene = observeScrollScene(this.fgRef.nativeElement.parentElement!, this.schedule);
+            this.stopScene = observeScrollScene(this.darkRef.nativeElement.parentElement!, this.schedule);
         });
     }
 
@@ -54,14 +53,33 @@ export class ParallaxLandingComponent implements AfterViewInit, OnDestroy {
     }
 
     private updateFrame(scrollTop: number) {
-        const progress = Math.max(0, Math.min(1, scrollTop / this.zoomEndPx));
-        if (progress === this.progress) return;
-        this.progress = progress;
+        // Foreground zoom (faster)
+        const fgZoomFactor = 0.7;
+        const fgZoom = this.calculateZoom(scrollTop, fgZoomFactor, this.maxFg);
 
-        const fgZoom = Math.min(this.maxFg, 1 + progress * 0.7);
-        const logoZoom = Math.min(this.maxLogo, 1 + progress * 0.2);
-        this.darkRef.nativeElement.style.opacity = String(fgZoom - 1);
-        this.fgRef.nativeElement.style.transform = `scale(${fgZoom})`;
-        this.logoRef.nativeElement.style.transform = `scale(${logoZoom})`;
+        // Logo zoom (slower)
+        const logoZoomFactor = 0.2;
+        const logoZoom = this.calculateZoom(scrollTop, logoZoomFactor, this.maxLogo);
+
+        // bottom offset
+        const bottomOffset = scrollTop <= 0 ? '0px' : `-${scrollTop}px`;
+
+        // dark overlay shade
+        const overlayAlpha = Math.max(0, Math.min(1, fgZoom - 1));
+
+        const dark = this.darkRef.nativeElement;
+        const logo = this.logoRef.nativeElement;
+        const fg = this.fgRef.nativeElement;
+
+        dark.style.top = bottomOffset;
+        dark.style.background = `rgba(0, 0, 0, ${overlayAlpha})`;
+        fg.style.transform = `scale(${fgZoom})`;
+        logo.style.transform = `scale(${logoZoom})`;
+    }
+
+    private calculateZoom(scrollTop: number, zoomFactor: number, maxZoom: number): number {
+        const clamped = Math.max(0, Math.min(1, scrollTop / this.zoomEndPx));
+        const zoom = 1 + clamped * zoomFactor;
+        return Math.min(maxZoom, zoom);
     }
 }

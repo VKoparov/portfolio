@@ -39,8 +39,7 @@
       bottom: 110px;
       left: 50%;
 
-      transform: translate3d(-50%, calc(-50% + var(--text-offset, 0px)), 0);
-      transition: none;
+      transform: translate(-50%, -50%);
 
       padding: 0 80px;
 
@@ -111,19 +110,6 @@
 }
 
 .about-scroll-track .about-me-container { transition: none; }
-
-.mobile-viewport {
-  display: none;
-
-  @media screen and (max-width: 60em) {
-    display: block;
-    position: absolute;
-    width: 0;
-    height: 100vh;
-    height: 100svh;
-    pointer-events: none;
-  }
-}
 
 .about-scroll-track.pinned-enabled .about-me-container {
   position: sticky;
