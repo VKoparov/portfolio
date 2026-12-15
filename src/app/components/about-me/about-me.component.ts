@@ -25,6 +25,8 @@ export class AboutMeComponent implements AfterViewInit, OnDestroy {
   private liquidFrame = -1;
   private liquidContext?: CanvasRenderingContext2D;
   private previousResumeProgress = -1;
+  private previousLabelProgress = -1;
+  private previousIconProgress = -1;
 
   private stopScene?: () => void;
   @Input() event!: Observable<string>;
@@ -125,30 +127,41 @@ export class AboutMeComponent implements AfterViewInit, OnDestroy {
     };
     // Wind the label along one continuous path. Each letter rolls off
     // the bottom tangent onto the line as it completes its last turn.
-    const turn = phase(0, 0.63);
-    const placement = phase(0.39, 0.63);
-    const radius = 55 + 15 * placement;
-    const baseline = 55 + radius;
-    const arc = `a${radius} ${radius} 0 0 0 0 ${-2 * radius} a${radius} ${radius} 0 0 0 0 ${2 * radius}`;
-    const tangent = 55 + 84 * phase(0.47, 0.63);
-    const path = `M-80 ${baseline} H${tangent} ${arc} ${arc}`;
-    scene.querySelector('#resume-label-path')!.setAttribute('d', path);
-    const label = scene.querySelector<SVGTextElement>('.resume-label')!;
-    const remaining = (1 - turn) * 2.5 * Math.PI;
-    label.querySelector('textPath')!.setAttribute('startOffset', String(135 + radius * remaining));
-    label.style.letterSpacing = `${5 - 4.4 * placement}px`;
-    label.style.fontSize = `${13 + 2 * placement}px`;
+    const labelProgress = Math.min(progress, 0.63);
+    if (labelProgress !== this.previousLabelProgress) {
+      const turn = phase(0, 0.63);
+      const placement = phase(0.39, 0.63);
+      const radius = 55 + 15 * placement;
+      const label = scene.querySelector<SVGTextElement>('.resume-label')!;
+      if (Math.max(labelProgress, this.previousLabelProgress) > 0.39 || this.previousLabelProgress < 0) {
+        const baseline = 55 + radius;
+        const arc = `a${radius} ${radius} 0 0 0 0 ${-2 * radius} a${radius} ${radius} 0 0 0 0 ${2 * radius}`;
+        const tangent = 55 + 84 * phase(0.47, 0.63);
+        scene.querySelector('#resume-label-path')!.setAttribute('d', `M-80 ${baseline} H${tangent} ${arc} ${arc}`);
+        label.style.letterSpacing = `${5 - 4.4 * placement}px`;
+        label.style.fontSize = `${13 + 2 * placement}px`;
+      }
+      const remaining = (1 - turn) * 2.5 * Math.PI;
+      label.querySelector('textPath')!.setAttribute('startOffset', String(135 + radius * remaining));
+      this.previousLabelProgress = labelProgress;
+    }
 
-    const icon = scene.querySelector('.resume-icon')!;
     const reveal = phase(0.58, 0.79);
-    icon.setAttribute('opacity', String(reveal));
-    icon.setAttribute('transform', `translate(55 55) scale(${0.65 + 0.35 * reveal}) translate(-55 -55)`);
+    if (reveal !== this.previousIconProgress) {
+      const icon = scene.querySelector('.resume-icon')!;
+      icon.setAttribute('opacity', String(reveal));
+      icon.setAttribute('transform', `translate(55 55) scale(${0.65 + 0.35 * reveal}) translate(-55 -55)`);
+      this.previousIconProgress = reveal;
+    }
 
     if (this.mobileLayout.matches && this.liquidAtlas && this.liquidContext) {
       const index = Math.round(Math.min(1, progress / 0.845) * (RESUME_LIQUID_FRAMES.length - 1));
       if (index !== this.liquidFrame) {
         const [sourceX, sourceY, width, height, x, y] = RESUME_LIQUID_FRAMES[index];
-        this.liquidContext.clearRect(0, 0, 510, 510);
+        if (this.liquidFrame !== -1) {
+          const [, , previousWidth, previousHeight, previousX, previousY] = RESUME_LIQUID_FRAMES[this.liquidFrame];
+          this.liquidContext.clearRect(previousX, previousY, previousWidth, previousHeight);
+        }
         this.liquidContext.drawImage(this.liquidAtlas, sourceX, sourceY, width, height, x, y, width, height);
         this.liquidFrame = index;
       }

@@ -21,17 +21,29 @@ export class LenisService implements OnDestroy {
             duration: 1.1,
             wheelMultiplier: 0.7,
             syncTouch: supportsTouchSync,
-            touchMultiplier: 0.85,
-            touchInertiaExponent: 1.65,
+            touchMultiplier: 1,
+            syncTouchLerp: 0.19,
+            touchInertiaExponent: 1.5,
             allowNestedScroll: true,
             ...opts,
             ...(reducedMotion ? {smoothWheel: false, syncTouch: false} : {}),
         };
-        if (options.syncTouch) options.virtualScroll = this.verticalTouchScroll(opts.virtualScroll);
-
         return this.zone.runOutsideAngular(() => {
             const lenis = new Lenis(options);
             this.lenis = lenis;
+            if (options.syncTouch) {
+                const acceptsGesture = this.verticalTouchScroll(opts.virtualScroll);
+                lenis.options.virtualScroll = data => {
+                    if (!acceptsGesture(data)) return false;
+                    if ('touches' in data.event && data.event.type !== 'touchstart') {
+                        // Lenis prioritizes duration over its touch-specific lerp.
+                        // Suspend the wheel duration for this input dispatch only.
+                        lenis.options.duration = 0;
+                        queueMicrotask(() => { lenis.options.duration = options.duration; });
+                    }
+                    return true;
+                };
+            }
             if (!reducedMotion && !options.autoRaf) {
                 const loop = (t: number) => {
                     lenis.raf(t);
