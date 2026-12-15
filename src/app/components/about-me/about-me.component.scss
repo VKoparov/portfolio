@@ -47,6 +47,7 @@
 
       .download-cv {
         display: block;
+        position: relative;
 
         width: fit-content;
 
@@ -60,6 +61,14 @@
         background: transparent;
         color: #FFFFFF;
         text-decoration: none;
+      }
+
+      .resume-liquid-canvas {
+        display: none;
+        position: absolute;
+        left: -185px;
+        top: -190px;
+        pointer-events: none;
       }
 
       .download-cv .resume-scene {
@@ -91,6 +100,8 @@
 
       @media screen and (max-width: 60em) {
         bottom: -20px;
+        transform: translate(-50%, calc(-50% - var(--reading-offset, 0px)));
+        transition: none;
 
         padding: 0 20px;
       }
@@ -123,4 +134,27 @@
 
 @media (prefers-reduced-motion: reduce) {
   .about-me-container .about .wrap-text .text-block { opacity: 1; transition: none; }
+}
+
+.mobile-viewport {
+  display: none;
+
+  @media screen and (max-width: 60em) {
+    display: block;
+    position: absolute;
+    width: 0;
+    height: 100vh;
+    height: 100svh;
+    pointer-events: none;
+  }
+}
+
+@media screen and (max-width: 60em) {
+  .about-me-container .about .wrap-text .download-cv.has-liquid-atlas {
+    .resume-liquid-canvas { display: block; }
+    .resume-scene {
+      position: relative;
+      .resume-liquid { display: none; }
+    }
+  }
 }

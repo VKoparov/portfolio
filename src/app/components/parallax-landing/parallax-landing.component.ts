@@ -21,8 +21,13 @@ export class ParallaxLandingComponent implements AfterViewInit, OnDestroy {
 
     private rafId: number | null = null;
 
+    private readonly mobileLayout = window.matchMedia('(max-width: 60em)');
+    private readonly nativeScrollAnimation = CSS.supports('animation-timeline: scroll(root block)')
+        && CSS.supports('animation-range: 0px 500px');
+    private progress = -1;
     private stopScene?: () => void;
     private readonly schedule = (): void => {
+        if (this.nativeScrollAnimation && this.mobileLayout.matches) return;
         if (this.rafId !== null) return;
         this.rafId = requestAnimationFrame(() => {
             this.rafId = null;
@@ -30,16 +35,12 @@ export class ParallaxLandingComponent implements AfterViewInit, OnDestroy {
         });
     };
 
-    private zoomEndPx = 500;
-    private maxLogo = 1.8;
-    private maxFg = 1.8;
-
     constructor(private zone: NgZone) {
     }
 
     ngAfterViewInit(): void {
         this.zone.runOutsideAngular(() => {
-            this.stopScene = observeScrollScene(this.darkRef.nativeElement.parentElement!, this.schedule);
+            this.stopScene = observeScrollScene(this.fgRef.nativeElement.parentElement!, this.schedule);
         });
     }
 
@@ -53,33 +54,12 @@ export class ParallaxLandingComponent implements AfterViewInit, OnDestroy {
     }
 
     private updateFrame(scrollTop: number) {
-        // Foreground zoom (faster)
-        const fgZoomFactor = 0.7;
-        const fgZoom = this.calculateZoom(scrollTop, fgZoomFactor, this.maxFg);
+        const progress = Math.max(0, Math.min(1, scrollTop / 500));
+        if (progress === this.progress) return;
+        this.progress = progress;
 
-        // Logo zoom (slower)
-        const logoZoomFactor = 0.2;
-        const logoZoom = this.calculateZoom(scrollTop, logoZoomFactor, this.maxLogo);
-
-        // bottom offset
-        const bottomOffset = scrollTop <= 0 ? '0px' : `-${scrollTop}px`;
-
-        // dark overlay shade
-        const overlayAlpha = Math.max(0, Math.min(1, fgZoom - 1));
-
-        const dark = this.darkRef.nativeElement;
-        const logo = this.logoRef.nativeElement;
-        const fg = this.fgRef.nativeElement;
-
-        dark.style.top = bottomOffset;
-        dark.style.background = `rgba(0, 0, 0, ${overlayAlpha})`;
-        fg.style.transform = `scale(${fgZoom})`;
-        logo.style.transform = `scale(${logoZoom})`;
-    }
-
-    private calculateZoom(scrollTop: number, zoomFactor: number, maxZoom: number): number {
-        const clamped = Math.max(0, Math.min(1, scrollTop / this.zoomEndPx));
-        const zoom = 1 + clamped * zoomFactor;
-        return Math.min(maxZoom, zoom);
+        this.darkRef.nativeElement.style.opacity = String(progress * 0.7);
+        this.fgRef.nativeElement.style.transform = `scale(${1 + progress * 0.7})`;
+        this.logoRef.nativeElement.style.transform = `scale(${1 + progress * 0.2})`;
     }
 }

@@ -106,3 +106,36 @@ html.lenis {
     transform: rotate(360deg);
   }
 }
+
+@supports (animation-timeline: scroll(root block)) and (animation-range: 0px 500px) {
+  @media screen and (max-width: 60em) {
+    app-homepage .parallax {
+      .foreground { animation-name: landing-foreground-zoom; }
+      .logo-container .logo { animation-name: landing-logo-zoom; }
+      .parallax-shade { animation-name: landing-shade; }
+
+      .foreground, .logo-container .logo, .parallax-shade {
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll(root block);
+        animation-range: 0px 500px;
+      }
+    }
+  }
+}
+
+@keyframes landing-foreground-zoom {
+  from { transform: scale(1); }
+  to { transform: scale(1.7); }
+}
+
+@keyframes landing-logo-zoom {
+  from { transform: scale(1); }
+  to { transform: scale(1.2); }
+}
+
+@keyframes landing-shade {
+  from { opacity: 0; }
+  to { opacity: 0.7; }
+}

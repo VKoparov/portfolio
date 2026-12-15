@@ -1,6 +1,7 @@
 import {observeScrollScene} from '../../shared/scroll-scene';
 import {AfterViewInit, Component, ElementRef, Input, NgZone, OnDestroy, ViewChild} from '@angular/core';
 import {Observable} from 'rxjs';
+import {RESUME_LIQUID_FRAMES} from './resume-liquid-frames';
 
 @Component({
   selector: 'app-about-me',
@@ -15,12 +16,24 @@ export class AboutMeComponent implements AfterViewInit, OnDestroy {
     [95, 121, 6], [-122, 102, 3], [-192, 65, 6], [-109, -28, 3]
   ];
   private resumeTop = 0;
+  private readingOffset = 0;
+  private readingTravel = 0;
+  private viewport = 0;
+  private blocks: HTMLElement[] = [];
+  private readonly mobileLayout = window.matchMedia('(max-width: 60em)');
+  private liquidAtlas?: HTMLImageElement;
+  private liquidFrame = -1;
+  private liquidContext?: CanvasRenderingContext2D;
+  private previousResumeProgress = -1;
 
   private stopScene?: () => void;
   @Input() event!: Observable<string>;
   @ViewChild('scrollTrack') private track!: ElementRef<HTMLElement>;
   @ViewChild('stage') private stage!: ElementRef<HTMLElement>;
   @ViewChild('text') private text!: ElementRef<HTMLElement>;
+  @ViewChild('mobileViewport') private mobileViewport!: ElementRef<HTMLElement>;
+  @ViewChild('liquidCanvas') private liquidCanvas!: ElementRef<HTMLCanvasElement>;
+  @ViewChild('resumeScene') private resumeScene!: ElementRef<SVGSVGElement>;
 
   private frame: number | null = null;
   private resizeObserver?: ResizeObserver;
@@ -38,42 +51,57 @@ export class AboutMeComponent implements AfterViewInit, OnDestroy {
       this.frame = null;
       const track = this.track.nativeElement;
       const stage = this.stage.nativeElement;
-      const blocks = Array.from(this.text.nativeElement.querySelectorAll<HTMLElement>('.text-block'));
-      const viewport = window.innerHeight;
+      const blocks = this.blocks;
+      const mobile = this.mobileLayout.matches;
       if (this.needsMeasure) {
+        this.viewport = mobile ? this.mobileViewport.nativeElement.offsetHeight : window.innerHeight;
         const first = blocks[0].getBoundingClientRect();
         const last = blocks[blocks.length - 1].getBoundingClientRect();
-        const stageTop = stage.getBoundingClientRect().top;
-        // Never pull the bottom of the original section above the viewport.
-        const minimumTop = Math.min(0, viewport - stage.offsetHeight);
-        const mobile = window.matchMedia('(max-width: 60em)').matches;
-        const resume = this.text.nativeElement.querySelector<HTMLElement>('.download-cv');
-        // On mobile preserve the portrait and resume composition, rather than scrolling
-        // past them to align the paragraphs with the top of the viewport.
-        this.resumeTop = (resume?.getBoundingClientRect().top ?? first.top) - stageTop;
-        const anchorTop = mobile && resume ? resume.getBoundingClientRect().top : first.top;
-        const anchorTarget = mobile ? Math.max(96, Math.min(140, viewport * 0.15)) : 96;
-        this.pinTop = Math.max(minimumTop, Math.min(0, anchorTarget - (anchorTop - stageTop)));
-        const firstPinnedTop = first.top - stageTop + this.pinTop;
-        const lastPinnedBottom = last.bottom - stageTop + this.pinTop;
-        this.canPin = !this.motionPreference.matches && firstPinnedTop >= 80 &&
-          lastPinnedBottom <= (mobile ? viewport * 1.12 : viewport - 24);
-        this.travel = viewport * 1.4;
+        const stageHeight = stage.offsetHeight;
+        // The text transform can still have an offset from the previous frame.
+        const stageTop = stage.getBoundingClientRect().top - (mobile ? this.readingOffset : 0);
+        const firstTop = first.top - stageTop;
+        const lastBottom = last.bottom - stageTop;
+        const resume = this.liquidCanvas.nativeElement.parentElement!;
+        this.resumeTop = resume.getBoundingClientRect().top - stageTop;
+
+        const minimumTop = Math.min(0, this.viewport - stageHeight);
+        const readingTop = mobile ? 128 : 96;
+        this.pinTop = Math.max(minimumTop, Math.min(0, readingTop - firstTop));
+        this.canPin = !this.motionPreference.matches && (mobile ||
+          (firstTop + this.pinTop >= 80 && lastBottom + this.pinTop <= this.viewport - 24));
+        this.readingTravel = mobile && this.canPin
+          ? Math.max(0, lastBottom + this.pinTop - this.viewport + 24) : 0;
+        this.travel = this.viewport * 1.4;
         track.classList.toggle('pinned-enabled', this.canPin);
         track.style.setProperty('--pin-top', `${this.pinTop}px`);
-        track.style.height = this.canPin ? `${stage.offsetHeight + this.travel + viewport * 0.1}px` : 'auto';
+        track.style.height = this.canPin
+          ? `${stageHeight + this.travel + this.viewport * 0.1}px` : 'auto';
         this.needsMeasure = false;
       }
-      const progress = Math.max(0, Math.min(1, (this.pinTop - track.getBoundingClientRect().top) / this.travel));
-      const buttonTop = stage.getBoundingClientRect().top + this.resumeTop;
-      const resumeProgress = this.canPin ? progress :
+      const viewport = this.viewport;
+      const trackTop = track.getBoundingClientRect().top;
+      const progress = Math.max(0, Math.min(1, (this.pinTop - trackTop) / this.travel));
+      // On phones the résumé plays on approach. The pin starts with the
+      // biography under the header, so its reveals get their own scroll range.
+      const buttonTop = trackTop + this.resumeTop;
+      const resumeProgress = this.canPin && !mobile ? progress :
         Math.max(0, Math.min(1, (viewport * 0.84 - buttonTop) / (viewport * 0.62)));
       this.renderResume(this.motionPreference.matches ? 1 : resumeProgress);
+
+      const readingOffset = this.readingTravel * progress;
+      if (readingOffset !== this.readingOffset) {
+        this.readingOffset = readingOffset;
+        this.text.nativeElement.style.setProperty('--reading-offset', `${readingOffset}px`);
+      }
       blocks.forEach((block, index) => {
         const reveal = this.motionPreference.matches ? 1 : this.canPin
           ? Math.max(0, Math.min(1, progress * blocks.length - index))
           : Math.max(0, Math.min(1, (viewport * 0.85 - block.getBoundingClientRect().top) / (viewport * 0.3)));
-        block.style.setProperty('--reveal', reveal.toFixed(4));
+        const value = reveal.toFixed(4);
+        if (block.style.getPropertyValue('--reveal') !== value) {
+          block.style.setProperty('--reveal', value);
+        }
       });
     });
   };
@@ -81,14 +109,13 @@ export class AboutMeComponent implements AfterViewInit, OnDestroy {
   // Every frame is a pure function of scroll position, so reversing scroll
   // retraces the same deformation and particle trajectories without timers.
   private renderResume(progress: number): void {
-    const scene = this.text.nativeElement.querySelector<SVGSVGElement>('.resume-scene');
-    if (!scene) return;
+    if (progress === this.previousResumeProgress) return;
+    this.previousResumeProgress = progress;
+    const scene = this.resumeScene.nativeElement;
     const phase = (start: number, end: number): number => {
       const t = Math.max(0, Math.min(1, (progress - start) / (end - start)));
       return t * t * (3 - 2 * t);
     };
-    const split = phase(0.13, 0.43);
-    const gather = phase(0.53, 0.81);
     // Wind the label along one continuous path. Each letter rolls off
     // the bottom tangent onto the line as it completes its last turn.
     const turn = phase(0, 0.63);
@@ -105,7 +132,25 @@ export class AboutMeComponent implements AfterViewInit, OnDestroy {
     label.style.letterSpacing = `${5 - 4.4 * placement}px`;
     label.style.fontSize = `${13 + 2 * placement}px`;
 
+    const icon = scene.querySelector('.resume-icon')!;
+    const reveal = phase(0.58, 0.79);
+    icon.setAttribute('opacity', String(reveal));
+    icon.setAttribute('transform', `translate(55 55) scale(${0.65 + 0.35 * reveal}) translate(-55 -55)`);
+
+    if (this.mobileLayout.matches && this.liquidAtlas && this.liquidContext) {
+      const index = Math.round(Math.min(1, progress / 0.845) * (RESUME_LIQUID_FRAMES.length - 1));
+      if (index !== this.liquidFrame) {
+        const [sourceX, sourceY, width, height, x, y] = RESUME_LIQUID_FRAMES[index];
+        this.liquidContext.clearRect(0, 0, 510, 510);
+        this.liquidContext.drawImage(this.liquidAtlas, sourceX, sourceY, width, height, x, y, width, height);
+        this.liquidFrame = index;
+      }
+      return;
+    }
+
     // Each quadrant changes from a round edge to a concave liquid tip.
+    const split = phase(0.13, 0.43);
+    const gather = phase(0.53, 0.81);
     const contraction = split * (1 - gather);
     const twist = 135 * phase(0.13, 0.79);
     const r = 66 - 43 * contraction - 19 * gather;
@@ -116,11 +161,6 @@ export class AboutMeComponent implements AfterViewInit, OnDestroy {
       C${h} ${c} ${c} ${h} 0 ${r} C${-c} ${h} ${-h} ${c} ${-r} 0
       C${-h} ${-c} ${-c} ${-h} 0 ${-r}Z`);
     surface.setAttribute('transform', `translate(55 55) rotate(${twist})`);
-    const icon = scene.querySelector('.resume-icon')!;
-    const reveal = phase(0.58, 0.79);
-    icon.setAttribute('opacity', String(reveal));
-    icon.setAttribute('transform', `translate(55 55) scale(${0.65 + 0.35 * reveal}) translate(-55 -55)`);
-
     scene.querySelectorAll<SVGGElement>('.resume-drop').forEach((drop, index) => {
       const [x, y, size] = this.resumeParticles[index];
       const delay = (index % 4) * 0.025;
@@ -155,19 +195,45 @@ export class AboutMeComponent implements AfterViewInit, OnDestroy {
     this.schedule();
   };
 
+  private readonly loadMobileLiquid = (): void => {
+    this.previousResumeProgress = -1;
+    this.measure();
+    if (!this.mobileLayout.matches || this.liquidAtlas) return;
+
+    const canvas = this.liquidCanvas.nativeElement;
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    const atlas = new Image();
+    atlas.src = 'assets/images/resume-liquid.png';
+    atlas.decode().then(() => {
+      if (!canvas.isConnected) return;
+      this.liquidAtlas = atlas;
+      this.liquidContext = context;
+      canvas.parentElement!.classList.add('has-liquid-atlas');
+      this.previousResumeProgress = -1;
+      this.schedule();
+    }, () => {
+      // The SVG stays active if the atlas cannot be loaded.
+    });
+  };
+
   ngAfterViewInit(): void {
     this.zone.runOutsideAngular(() => {
+      this.blocks = Array.from(this.text.nativeElement.querySelectorAll<HTMLElement>('.text-block'));
       this.resizeObserver = new ResizeObserver(this.measure);
       this.resizeObserver.observe(this.text.nativeElement);
       this.resizeObserver.observe(this.stage.nativeElement);
+      this.resizeObserver.observe(this.mobileViewport.nativeElement);
       this.stopScene = observeScrollScene(this.track.nativeElement, this.schedule, this.measure);
       this.motionPreference.addEventListener('change', this.measure);
-      this.schedule();
+      this.mobileLayout.addEventListener('change', this.loadMobileLiquid);
+      this.loadMobileLiquid();
     });
   }
 
   ngOnDestroy(): void {
     this.stopScene?.();
+    this.mobileLayout.removeEventListener('change', this.loadMobileLiquid);
     this.motionPreference.removeEventListener('change', this.measure);
     this.resizeObserver?.disconnect();
     if (this.frame !== null) cancelAnimationFrame(this.frame);

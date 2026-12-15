@@ -1,4 +1,5 @@
 <div #scrollTrack class="about-scroll-track">
+<div #mobileViewport class="mobile-viewport" aria-hidden="true"></div>
 <div #stage class="about-me-container">
     <div class="about">
         <div class="background-container">
@@ -9,7 +10,8 @@
         <div #text class="wrap-text">
             <a appMagnetic class="download-cv" download="Resume-Valentin-Koparov.pdf"
                href="../../../assets/files/Valentin-Koparov-CV.pdf" aria-label="Download Valentin Koparov's Resume (PDF)">
-                <svg class="resume-scene" width="110" height="110" viewBox="0 0 110 110" aria-hidden="true">
+                <canvas #liquidCanvas class="resume-liquid-canvas" width="510" height="510" aria-hidden="true"></canvas>
+                <svg #resumeScene class="resume-scene" width="110" height="110" viewBox="0 0 110 110" aria-hidden="true">
                     <defs>
                         <path id="resume-label-path" d="M0 55 A55 55 0 1 0 110 55 A55 55 0 1 0 0 55" />
                         <filter id="resume-liquid" filterUnits="userSpaceOnUse" x="-200" y="-200" width="510" height="510">
