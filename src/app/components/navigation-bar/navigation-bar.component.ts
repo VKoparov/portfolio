@@ -1,5 +1,6 @@
 import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
 import {Observable, Subject} from "rxjs";
+import {LenisService} from '../../services/lenis.service';
 
 @Component({
     selector: 'app-navigation-bar',
@@ -50,6 +51,8 @@ export class NavigationBarComponent implements OnInit {
 
     private readonly homepage: string = 'app-homepage';
 
+    constructor(private readonly lenis: LenisService) {}
+
     ngOnInit(): void {
         this.event.subscribe(location => {
             this.currentLocation = location;
@@ -86,5 +89,7 @@ export class NavigationBarComponent implements OnInit {
     private handleMainScrollBehavior() {
         this.navigationOpenChange.emit(this.isNavigationOpen);
         document.body.style.overflow = this.isNavigationOpen ? 'hidden' : '';
+        if (this.isNavigationOpen) this.lenis.pause();
+        else this.lenis.resume();
     }
 }
