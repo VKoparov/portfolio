@@ -13,6 +13,17 @@
       overflow: hidden;
       z-index: -2;
 
+      .parallax-shade {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        background: #000;
+        opacity: 0;
+        pointer-events: none;
+        will-change: opacity;
+        transition: none;
+      }
+
       .background {
         height: 100vh;
         width: 100%;
@@ -148,9 +159,4 @@
                     transparent 100%
     );
   }
-}
-
-.dark-overlay {
-  transition-property: background, top !important;
-  transition-duration: 0s !important;
 }

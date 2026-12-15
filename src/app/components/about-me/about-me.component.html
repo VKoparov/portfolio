@@ -1,4 +1,5 @@
 <div #scrollTrack class="about-scroll-track">
+<div #mobileViewport class="mobile-viewport" aria-hidden="true"></div>
 <div #stage class="about-me-container">
     <div class="about">
         <div class="background-container">
@@ -7,12 +8,12 @@
             <app-bottom-fade></app-bottom-fade>
         </div>
         <div #text class="wrap-text">
-            <a appMagnetic class="download-cv" download="Resume-Valentin-Koparov.pdf"
+            <a #resumeButton appMagnetic class="download-cv" download="Resume-Valentin-Koparov.pdf"
                href="../../../assets/files/Valentin-Koparov-CV.pdf" aria-label="Download Valentin Koparov's Resume (PDF)">
                 <svg class="resume-scene" width="110" height="110" viewBox="0 0 110 110" aria-hidden="true">
                     <defs>
-                        <path id="resume-label-path" d="M0 55 A55 55 0 1 0 110 55 A55 55 0 1 0 0 55" />
-                        <filter id="resume-liquid" filterUnits="userSpaceOnUse" x="-200" y="-200" width="510" height="510">
+                        <path #labelPath id="resume-label-path" d="M0 55 A55 55 0 1 0 110 55 A55 55 0 1 0 0 55" />
+                        <filter #liquidFilter id="resume-liquid" filterUnits="userSpaceOnUse" x="-200" y="-200" width="510" height="510">
                             <feGaussianBlur in="SourceAlpha" stdDeviation="4" />
                             <feColorMatrix type="matrix" values="0 0 0 0 0
                                                                  0 0 0 0 0
@@ -22,17 +23,14 @@
                         </filter>
                     </defs>
                     <g class="resume-liquid" fill="#000" filter="url(#resume-liquid)">
-                        <path class="resume-surface" d="M0 55 A55 55 0 1 0 110 55 A55 55 0 1 0 0 55" />
-                        <g *ngFor="let particle of resumeParticles" class="resume-drop">
-                            <ellipse class="neck" />
-                            <ellipse class="bead" />
-                        </g>
+                        <path #surface d="M0 55 A55 55 0 1 0 110 55 A55 55 0 1 0 0 55" />
+                        <path #drops />
                     </g>
-                    <g class="resume-icon" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0">
+                    <g #icon fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0">
                         <path d="M55 44v15m-6-6 6 6 6-6M45 61v1a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-1" />
                     </g>
-                    <text class="resume-label" fill="#fff">
-                        <textPath href="#resume-label-path" startOffset="50%" text-anchor="middle">DOWNLOAD RESUME</textPath>
+                    <text #label class="resume-label" fill="#fff">
+                        <textPath #labelTextPath href="#resume-label-path" startOffset="50%" text-anchor="middle">DOWNLOAD RESUME</textPath>
                     </text>
                 </svg>
             </a>

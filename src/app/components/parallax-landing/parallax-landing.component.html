@@ -1,8 +1,11 @@
 <div class="homepage-container">
-    <div class="dark-overlay" #dark>
+    <div class="dark-overlay">
         <div class="parallax">
             <div class="background">
-                <img
+                <picture>
+                    <source media="(max-width: 60em) and (max-aspect-ratio: 4/5)"
+                            srcset="assets/background-portrait.webp">
+                    <img
                         class="parallax-image"
                         ngSrc="assets/background.webp"
                         alt="background-image"
@@ -10,7 +13,8 @@
                         priority
                         height="2730"
                         width="4096"
-                />
+                    />
+                </picture>
             </div>
 
             <div class="logo-container">
@@ -27,7 +31,10 @@
             </div>
 
             <div class="foreground" #fgDiv>
-                <img
+                <picture>
+                    <source media="(max-width: 60em) and (max-aspect-ratio: 4/5)"
+                            srcset="assets/foreground-portrait.webp">
+                    <img
                         class="parallax-image"
                         ngSrc="assets/foreground.webp"
                         fetchpriority="high"
@@ -35,8 +42,10 @@
                         alt="foreground-image"
                         height="3495"
                         width="5242"
-                />
+                    />
+                </picture>
             </div>
+            <div class="parallax-shade" #dark></div>
         </div>
 
         <div class="location">
