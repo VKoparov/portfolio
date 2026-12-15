@@ -17,7 +17,7 @@ export class AboutMeComponent implements AfterViewInit, OnDestroy {
   ];
   private resumeTop = 0;
   private readingOffset = 0;
-  private readingTravel = 0;
+  private readingStops: number[] = [];
   private viewport = 0;
   private blocks: HTMLElement[] = [];
   private readonly mobileLayout = window.matchMedia('(max-width: 60em)');
@@ -31,6 +31,7 @@ export class AboutMeComponent implements AfterViewInit, OnDestroy {
   @ViewChild('scrollTrack') private track!: ElementRef<HTMLElement>;
   @ViewChild('stage') private stage!: ElementRef<HTMLElement>;
   @ViewChild('text') private text!: ElementRef<HTMLElement>;
+  @ViewChild('biography') private biography!: ElementRef<HTMLElement>;
   @ViewChild('mobileViewport') private mobileViewport!: ElementRef<HTMLElement>;
   @ViewChild('liquidCanvas') private liquidCanvas!: ElementRef<HTMLCanvasElement>;
   @ViewChild('resumeScene') private resumeScene!: ElementRef<SVGSVGElement>;
@@ -58,20 +59,22 @@ export class AboutMeComponent implements AfterViewInit, OnDestroy {
         const first = blocks[0].getBoundingClientRect();
         const last = blocks[blocks.length - 1].getBoundingClientRect();
         const stageHeight = stage.offsetHeight;
-        // The text transform can still have an offset from the previous frame.
-        const stageTop = stage.getBoundingClientRect().top - (mobile ? this.readingOffset : 0);
-        const firstTop = first.top - stageTop;
-        const lastBottom = last.bottom - stageTop;
+        const stageTop = stage.getBoundingClientRect().top;
+        const copyTop = stageTop - (mobile ? this.readingOffset : 0);
+        const firstTop = first.top - copyTop;
+        const lastBottom = last.bottom - copyTop;
         const resume = this.liquidCanvas.nativeElement.parentElement!;
         this.resumeTop = resume.getBoundingClientRect().top - stageTop;
 
         const minimumTop = Math.min(0, this.viewport - stageHeight);
-        const readingTop = mobile ? 128 : 96;
-        this.pinTop = Math.max(minimumTop, Math.min(0, readingTop - firstTop));
+        const anchorTop = mobile ? this.resumeTop : firstTop;
+        const anchorTarget = mobile ? Math.max(96, Math.min(160, this.viewport * 0.21)) : 96;
+        this.pinTop = Math.max(minimumTop, Math.min(0, anchorTarget - anchorTop));
         this.canPin = !this.motionPreference.matches && (mobile ||
           (firstTop + this.pinTop >= 80 && lastBottom + this.pinTop <= this.viewport - 24));
-        this.readingTravel = mobile && this.canPin
-          ? Math.max(0, lastBottom + this.pinTop - this.viewport + 24) : 0;
+        this.readingStops = mobile && this.canPin ? [0, ...blocks.map(block =>
+          Math.max(0, block.getBoundingClientRect().bottom - copyTop + this.pinTop - this.viewport + 24)
+        )] : [];
         this.travel = this.viewport * 1.4;
         track.classList.toggle('pinned-enabled', this.canPin);
         track.style.setProperty('--pin-top', `${this.pinTop}px`);
@@ -82,17 +85,21 @@ export class AboutMeComponent implements AfterViewInit, OnDestroy {
       const viewport = this.viewport;
       const trackTop = track.getBoundingClientRect().top;
       const progress = Math.max(0, Math.min(1, (this.pinTop - trackTop) / this.travel));
-      // On phones the résumé plays on approach. The pin starts with the
-      // biography under the header, so its reveals get their own scroll range.
+      // On phones the résumé starts animating on approach and finishes while
+      // the portrait and button are pinned.
       const buttonTop = trackTop + this.resumeTop;
       const resumeProgress = this.canPin && !mobile ? progress :
         Math.max(0, Math.min(1, (viewport * 0.84 - buttonTop) / (viewport * 0.62)));
       this.renderResume(this.motionPreference.matches ? 1 : resumeProgress);
 
-      const readingOffset = this.readingTravel * progress;
+      const step = progress * blocks.length;
+      const index = Math.min(Math.floor(step), blocks.length - 1);
+      const start = this.readingStops[index] ?? 0;
+      const end = this.readingStops[index + 1] ?? 0;
+      const readingOffset = start + (end - start) * (step - index);
       if (readingOffset !== this.readingOffset) {
         this.readingOffset = readingOffset;
-        this.text.nativeElement.style.setProperty('--reading-offset', `${readingOffset}px`);
+        this.biography.nativeElement.style.setProperty('--reading-offset', `${readingOffset}px`);
       }
       blocks.forEach((block, index) => {
         const reveal = this.motionPreference.matches ? 1 : this.canPin

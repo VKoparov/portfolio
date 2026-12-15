@@ -100,10 +100,19 @@
 
       @media screen and (max-width: 60em) {
         bottom: -20px;
-        transform: translate(-50%, calc(-50% - var(--reading-offset, 0px)));
         transition: none;
 
         padding: 0 20px;
+
+        .biography {
+          // Use the gap above the copy without drawing over the résumé label.
+          clip-path: inset(-56px 0 0);
+        }
+
+        .biography-copy {
+          transform: translateY(calc(-1 * var(--reading-offset, 0px)));
+          transition: none;
+        }
       }
     }
   }
