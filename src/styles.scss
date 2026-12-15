@@ -23,8 +23,53 @@ html.lenis {
   height: auto;
 }
 
+#page-scroll {
+  display: contents;
+}
+
 .lenis.lenis-smooth, .lenis body {
   scroll-behavior: auto;
+}
+
+@media screen and (max-width: 60em) {
+  html, body {
+    overflow: hidden;
+    overscroll-behavior-y: none;
+  }
+
+  #page-scroll {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden auto;
+    overscroll-behavior-y: none;
+    scrollbar-width: none;
+    scroll-timeline: --page-scroll block;
+    transition: none;
+
+    &::-webkit-scrollbar { display: none; }
+    &.lenis-stopped { overflow-y: hidden; }
+    > app-frame { display: block; }
+  }
+}
+
+// Also measured by the mobile scroll scenes that need a height in pixels.
+#mobile-viewport {
+  display: none;
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 100vh;
+  height: 100svh;
+  visibility: hidden;
+  pointer-events: none;
+  transition: none;
+
+  @media screen and (max-width: 60em) {
+    display: block;
+  }
 }
 
 .selector {
@@ -107,7 +152,7 @@ html.lenis {
   }
 }
 
-@supports (animation-timeline: scroll(root block)) and (animation-range: 0px 500px) {
+@supports (scroll-timeline-name: --page-scroll) and (animation-range: 0px 500px) {
   @media screen and (max-width: 60em) {
     app-homepage .parallax {
       .foreground { animation-name: landing-foreground-zoom; }
@@ -118,7 +163,7 @@ html.lenis {
         animation-duration: auto;
         animation-timing-function: linear;
         animation-fill-mode: both;
-        animation-timeline: scroll(root block);
+        animation-timeline: --page-scroll;
         animation-range: 0px 500px;
       }
     }

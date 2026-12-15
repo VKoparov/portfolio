@@ -1,3 +1,4 @@
+import {viewportHeight} from '../../shared/viewport-height';
 import {observeScrollScene} from '../../shared/scroll-scene';
 import {AfterViewInit, Component, ElementRef, Input, NgZone, OnDestroy, ViewChild} from '@angular/core';
 import {Observable} from 'rxjs';
@@ -35,7 +36,6 @@ export class AboutMeComponent implements AfterViewInit, OnDestroy {
   @ViewChild('text') private text!: ElementRef<HTMLElement>;
   @ViewChild('biography') private biography!: ElementRef<HTMLElement>;
   @ViewChild('portrait') private portrait!: ElementRef<HTMLImageElement>;
-  @ViewChild('mobileViewport') private mobileViewport!: ElementRef<HTMLElement>;
   @ViewChild('liquidCanvas') private liquidCanvas!: ElementRef<HTMLCanvasElement>;
   @ViewChild('resumeScene') private resumeScene!: ElementRef<SVGSVGElement>;
 
@@ -58,7 +58,7 @@ export class AboutMeComponent implements AfterViewInit, OnDestroy {
       const blocks = this.blocks;
       const mobile = this.mobileLayout.matches;
       if (this.needsMeasure) {
-        this.viewport = mobile ? this.mobileViewport.nativeElement.offsetHeight : window.innerHeight;
+        this.viewport = viewportHeight(mobile);
         const first = blocks[0].getBoundingClientRect();
         const last = blocks[blocks.length - 1].getBoundingClientRect();
         const stageHeight = stage.offsetHeight;
@@ -255,7 +255,8 @@ export class AboutMeComponent implements AfterViewInit, OnDestroy {
       this.resizeObserver = new ResizeObserver(this.measure);
       this.resizeObserver.observe(this.text.nativeElement);
       this.resizeObserver.observe(this.stage.nativeElement);
-      this.resizeObserver.observe(this.mobileViewport.nativeElement);
+      const mobileViewport = document.getElementById('mobile-viewport');
+      if (mobileViewport) this.resizeObserver.observe(mobileViewport);
       this.stopScene = observeScrollScene(this.track.nativeElement, this.schedule, this.measure);
       this.motionPreference.addEventListener('change', this.measure);
       this.mobileLayout.addEventListener('change', this.loadMobileLiquid);

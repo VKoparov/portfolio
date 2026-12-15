@@ -1,2 +1,5 @@
+<div id="mobile-viewport" aria-hidden="true"></div>
 <app-splash-screen *ngIf="!introFinished" (closed)="introFinished = true"></app-splash-screen>
-<app-frame [attr.inert]="introFinished ? null : ''"></app-frame>
+<div #pageScroll id="page-scroll">
+    <app-frame [attr.inert]="introFinished ? null : ''"></app-frame>
+</div>

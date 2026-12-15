@@ -1,5 +1,6 @@
 import {Injectable, NgZone, OnDestroy} from '@angular/core';
 import Lenis, {LenisOptions, VirtualScrollData} from 'lenis';
+import {mobilePage} from '../shared/page-scroll';
 
 @Injectable({providedIn: 'root'})
 export class LenisService implements OnDestroy {
@@ -7,8 +8,24 @@ export class LenisService implements OnDestroy {
     private lenis?: Lenis;
 
     private rafId?: number;
+    private paused = false;
+    private pagePosition = 0;
 
     constructor(private zone: NgZone) {}
+
+    setPageWrapper(wrapper?: HTMLElement): void {
+        if (this.lenis?.options.wrapper === (wrapper ?? window)) return;
+        const position = this.lenis ? this.pagePosition : wrapper?.scrollTop ?? window.scrollY;
+        this.destroyEngine();
+        const lenis = this.init(wrapper ? {
+            wrapper,
+            content: wrapper.firstElementChild as HTMLElement,
+        } : {});
+        lenis.resize();
+        lenis.scrollTo(position, {immediate: true, force: true});
+        this.pagePosition = lenis.actualScroll;
+        if (this.paused) lenis.stop();
+    }
 
     init(opts: LenisOptions = {}) {
         if (this.lenis) return this.lenis;
@@ -31,6 +48,12 @@ export class LenisService implements OnDestroy {
         return this.zone.runOutsideAngular(() => {
             const lenis = new Lenis(options);
             this.lenis = lenis;
+            lenis.on('scroll', () => {
+                // Ignore the old surface resetting as its responsive layout changes.
+                if ((lenis.options.wrapper !== window) === mobilePage.matches) {
+                    this.pagePosition = lenis.actualScroll;
+                }
+            });
             if (options.syncTouch) {
                 const acceptsGesture = this.verticalTouchScroll(opts.virtualScroll);
                 lenis.options.virtualScroll = data => {
@@ -81,12 +104,21 @@ export class LenisService implements OnDestroy {
         }
     }
 
-    pause(): void { this.lenis?.stop(); }
+    pause(): void {
+        this.paused = true;
+        this.lenis?.stop();
+    }
 
-    resume(): void { this.lenis?.start(); }
+    resume(): void {
+        this.paused = false;
+        this.lenis?.start();
+    }
 
-    ngOnDestroy() {
+    ngOnDestroy(): void { this.destroyEngine(); }
+
+    private destroyEngine(): void {
         if (this.rafId) cancelAnimationFrame(this.rafId);
+        this.rafId = undefined;
         this.lenis?.destroy();
         this.lenis = undefined;
     }

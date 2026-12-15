@@ -1,3 +1,5 @@
+import {isPageScroll} from './page-scroll';
+
 /** Run scroll work only near the viewport, with a final update on exit.
  * Create this outside Angular so scroll frames do not trigger global checks.
  */
@@ -7,10 +9,13 @@ export function observeScrollScene(
   resize: () => void = update
 ): () => void {
   let nearby = false;
+  const onScroll = (event: Event): void => {
+    if (isPageScroll(event)) update();
+  };
   const refresh = () => {
-    window.removeEventListener('scroll', update);
+    window.removeEventListener('scroll', onScroll, true);
     if (nearby && !document.hidden) {
-      window.addEventListener('scroll', update, {passive: true});
+      window.addEventListener('scroll', onScroll, {passive: true, capture: true});
     }
     if (!document.hidden) update();
   };
@@ -27,7 +32,7 @@ export function observeScrollScene(
   resize();
   return () => {
     observer.disconnect();
-    window.removeEventListener('scroll', update);
+    window.removeEventListener('scroll', onScroll, true);
     window.removeEventListener('resize', resize);
     document.removeEventListener('visibilitychange', refresh);
   };

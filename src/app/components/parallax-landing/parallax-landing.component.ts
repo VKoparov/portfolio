@@ -1,4 +1,5 @@
 import {observeScrollScene} from '../../shared/scroll-scene';
+import {mobilePage, pageScrollPosition} from '../../shared/page-scroll';
 import {
     AfterViewInit,
     Component,
@@ -21,17 +22,16 @@ export class ParallaxLandingComponent implements AfterViewInit, OnDestroy {
 
     private rafId: number | null = null;
 
-    private readonly mobileLayout = window.matchMedia('(max-width: 60em)');
-    private readonly nativeScrollAnimation = CSS.supports('animation-timeline: scroll(root block)')
+    private readonly nativeScrollAnimation = CSS.supports('scroll-timeline-name: --page-scroll')
         && CSS.supports('animation-range: 0px 500px');
     private progress = -1;
     private stopScene?: () => void;
     private readonly schedule = (): void => {
-        if (this.nativeScrollAnimation && this.mobileLayout.matches) return;
+        if (this.nativeScrollAnimation && mobilePage.matches && document.getElementById('page-scroll')) return;
         if (this.rafId !== null) return;
         this.rafId = requestAnimationFrame(() => {
             this.rafId = null;
-            this.updateFrame(this.getScrollY());
+            this.updateFrame(pageScrollPosition());
         });
     };
 
@@ -47,10 +47,6 @@ export class ParallaxLandingComponent implements AfterViewInit, OnDestroy {
     ngOnDestroy(): void {
         this.stopScene?.();
         if (this.rafId != null) cancelAnimationFrame(this.rafId);
-    }
-
-    private getScrollY(): number {
-        return window.scrollY || document.documentElement.scrollTop || 0;
     }
 
     private updateFrame(scrollTop: number) {

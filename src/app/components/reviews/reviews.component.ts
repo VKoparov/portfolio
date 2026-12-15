@@ -1,3 +1,4 @@
+import {viewportHeight} from '../../shared/viewport-height';
 import {observeScrollScene} from '../../shared/scroll-scene';
 import {AfterViewInit, Component, ElementRef, Input, NgZone, OnDestroy, ViewChild} from '@angular/core';
 import {Observable} from "rxjs";
@@ -76,20 +77,21 @@ export class ReviewsComponent implements AfterViewInit, OnDestroy {
       this.backgroundFrame = null;
       const stage = this.backgroundStage.nativeElement;
       const top = stage.getBoundingClientRect().top;
+      const mobile = window.matchMedia('(max-width: 60em)').matches;
+      const viewport = viewportHeight(mobile);
       const progress = Math.max(0, Math.min(1,
-        (window.innerHeight - top) / (window.innerHeight * 0.85)));
+        (viewport - top) / (viewport * 0.85)));
       if (progress !== this.lastBackgroundProgress) {
         stage.style.setProperty('--smoke-progress', progress.toFixed(4));
         this.lastBackgroundProgress = progress;
       }
       const center = this.revealMarker.nativeElement.getBoundingClientRect().top;
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const mobile = window.matchMedia('(max-width: 60em)').matches;
       const track = this.scrollTrack.nativeElement;
       const travel = Math.max(1, track.offsetHeight - stage.offsetHeight);
       const rawDeckProgress = mobile && !reducedMotion
         ? -track.getBoundingClientRect().top / travel * 1.2
-        : (window.innerHeight * 0.95 - center) / (window.innerHeight * 0.4);
+        : (viewport * 0.95 - center) / (viewport * 0.4);
       const deckProgress = reducedMotion ? (rawDeckProgress > 0 ? 1.2 : 0) :
         Math.max(0, Math.min(1.2, rawDeckProgress));
       if (deckProgress !== this.lastDeckProgress) {
@@ -102,7 +104,7 @@ export class ReviewsComponent implements AfterViewInit, OnDestroy {
         }
       }
       const hintEnabled = mobile && !reducedMotion && deckProgress >= 1 &&
-        top < window.innerHeight && top + stage.offsetHeight > 0;
+        top < viewport && top + stage.offsetHeight > 0;
       if (hintEnabled !== this.hintEnabled) {
         this.zone.run(() => this.hintEnabled = hintEnabled);
       }

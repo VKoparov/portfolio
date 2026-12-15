@@ -1,3 +1,5 @@
+import {viewportHeight} from '../viewport-height';
+import {isPageScroll, pageScrollPosition} from '../page-scroll';
 import {AfterViewInit, Component, ElementRef, Input, NgZone, OnDestroy, ViewChild} from '@angular/core';
 
 @Component({
@@ -55,9 +57,10 @@ export class SocialBlockComponent implements AfterViewInit, OnDestroy {
   pastHero = false;
   expanded = false;
   private mobile?: MediaQueryList;
-  private readonly onScroll = () => {
+  private readonly onScroll = (event: Event) => {
+    if (!isPageScroll(event)) return;
     if (this.mobile?.matches && this.dockTarget && !this.fastDocking && this.dockProgress < 1 &&
-        Math.abs(window.scrollY - this.dockScrollStart) > window.innerHeight * 0.35) {
+        Math.abs(pageScrollPosition() - this.dockScrollStart) > this.viewportHeight * 0.35) {
       this.zone.run(() => this.fastDocking = true);
       clearTimeout(this.dockTimer);
       cancelAnimationFrame(this.dockFrame);
@@ -69,7 +72,14 @@ export class SocialBlockComponent implements AfterViewInit, OnDestroy {
       this.zone.run(() => this.expanded = false);
     }
   };
+  private viewportWidth = 0;
+  private viewportHeight = 0;
   private readonly onViewportChange = () => {
+    const width = document.documentElement.clientWidth;
+    const height = viewportHeight(this.mobile?.matches);
+    if (width === this.viewportWidth && height === this.viewportHeight) return;
+    this.viewportWidth = width;
+    this.viewportHeight = height;
     this.expanded = false;
     this.syncDock();
     this.renderWave();
@@ -86,15 +96,14 @@ export class SocialBlockComponent implements AfterViewInit, OnDestroy {
     this.zone.runOutsideAngular(() => {
       window.addEventListener('scroll', this.onScroll, {passive: true, capture: true});
     });
-    this.syncDock();
-    this.renderWave();
+    this.onViewportChange();
   }
 
   private syncDock(): void {
     const target = !!this.mobile?.matches && this.wantsCorner;
     if (target === this.dockTarget) return;
     this.dockTarget = target;
-    this.dockScrollStart = window.scrollY;
+    this.dockScrollStart = pageScrollPosition();
     this.fastDocking = false;
     this.expanded = false;
     clearTimeout(this.dockTimer);
@@ -104,7 +113,7 @@ export class SocialBlockComponent implements AfterViewInit, OnDestroy {
       // Let the staggered icons finish entering the side pool before transport.
       this.pastHero = true;
       const hero = document.querySelector('.frame-container app-homepage .homepage-container');
-      this.fastDocking = !!hero && hero.getBoundingClientRect().bottom < -window.innerHeight * 0.35;
+      this.fastDocking = !!hero && hero.getBoundingClientRect().bottom < -this.viewportHeight * 0.35;
       const delay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 :
         (this.fastDocking ? 120 : 1050);
       this.dockTimer = setTimeout(() => this.moveWave(1), delay);
@@ -144,7 +153,7 @@ export class SocialBlockComponent implements AfterViewInit, OnDestroy {
       this.socialTab.nativeElement.parentElement!.classList.remove('wave-at-corner');
       return;
     }
-    const h = window.innerHeight, p = this.dockProgress;
+    const h = this.viewportHeight, p = this.dockProgress;
     const anchor = this.socialTab.nativeElement.parentElement!;
     const cy = anchor.getBoundingClientRect().top + anchor.offsetHeight / 2;
     const travel = Math.min(1, p/0.8);

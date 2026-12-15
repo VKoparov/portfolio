@@ -1,3 +1,4 @@
+import {viewportHeight} from '../../shared/viewport-height';
 import {observeScrollScene} from '../../shared/scroll-scene';
 import {AfterViewInit, Component, ElementRef, Input, NgZone, OnDestroy, QueryList, ViewChildren} from '@angular/core';
 import {Observable} from "rxjs";
@@ -59,8 +60,8 @@ export class WhatIDoComponent implements AfterViewInit, OnDestroy {
         if (this.frame !== null) return;
         this.frame = requestAnimationFrame(() => {
             this.frame = null;
-            const viewport = window.innerHeight;
             const mobile = window.matchMedia('(max-width: 60em)').matches;
+            const viewport = viewportHeight(mobile);
             this.cards.forEach((card, index) => {
                 // Measure the stationary slot, never the animated card inside it.
                 const slot = card.nativeElement;

@@ -1,3 +1,4 @@
+import {viewportHeight} from '../../shared/viewport-height';
 import {observeScrollScene} from '../../shared/scroll-scene';
 import {AfterViewInit, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {FormBuilder, FormGroup, Validators} from "@angular/forms";
@@ -20,17 +21,17 @@ export class ContactsComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.scrollFrame) return;
     this.scrollFrame = requestAnimationFrame(() => {
       this.scrollFrame = 0;
-      const viewportHeight = window.innerHeight;
+      const viewport = viewportHeight();
       const image = this.portrait.nativeElement;
       const links = this.contactLinks.nativeElement;
       const imageBounds = image.getBoundingClientRect();
       const linksTop = links.getBoundingClientRect().top;
       const progress = (top: number, start: number, distance: number): number =>
-        Math.max(0, Math.min(1, (viewportHeight * start - top) / (viewportHeight * distance)));
+        Math.max(0, Math.min(1, (viewport * start - top) / (viewport * distance)));
 
       // Reveal linearly over the entire portrait, ending when its bottom
       // reaches the viewport bottom. No easing or timed catch-up on reversal.
-      const imageProgress = (viewportHeight - imageBounds.top) / Math.max(1, imageBounds.height);
+      const imageProgress = (viewport - imageBounds.top) / Math.max(1, imageBounds.height);
       image.style.opacity = String(Math.max(0, Math.min(1, imageProgress)));
       links.querySelectorAll<HTMLElement>('.contact').forEach((link, index) => {
         const reveal = progress(linksTop + index * 24, 0.96, 0.2);

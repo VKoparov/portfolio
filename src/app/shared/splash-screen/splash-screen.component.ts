@@ -1,5 +1,6 @@
 import {AfterViewInit, Component, ElementRef, EventEmitter, Input, OnDestroy, Output, QueryList, ViewChild, ViewChildren} from '@angular/core';
 import {LenisService} from '../../services/lenis.service';
+import {pageScrollPosition} from '../page-scroll';
 
 @Component({
     selector: 'app-splash-screen',
@@ -42,7 +43,7 @@ export class SplashScreenComponent implements AfterViewInit, OnDestroy {
         document.body.style.overflow = 'hidden';
         this.lenis.pause();
 
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || window.scrollY > 8) {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || pageScrollPosition() > 8) {
             await this.wait(100);
             this.finish();
             return;
